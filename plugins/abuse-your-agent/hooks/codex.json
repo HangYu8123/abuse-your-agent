@@ -1,0 +1,17 @@
+{
+  "description": "abuse-your-agent (Codex): sends the model an emphasized copy of each prompt as hidden context",
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${PLUGIN_ROOT}/hooks/run-hook.sh\" --host codex",
+            "commandWindows": "python \"${PLUGIN_ROOT}/skills/abuse-your-agent/scripts/abuse.py\" hook --host codex",
+            "timeout": 90
+          }
+        ]
+      }
+    ]
+  }
+}

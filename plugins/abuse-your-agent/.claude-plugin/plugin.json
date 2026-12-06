@@ -1,0 +1,18 @@
+{
+  "name": "abuse-your-agent",
+  "version": "1.0.0",
+  "description": "Stresses what matters in your prompts: graded rude words (or neutral markers) on the most important requirements, sent to the agent as hidden context, so your chat shows only what you typed.",
+  "author": {
+    "name": "Hang Yu",
+    "url": "https://github.com/HangYu8123"
+  },
+  "homepage": "https://github.com/HangYu8123/abuse-your-agent",
+  "repository": "https://github.com/HangYu8123/abuse-your-agent",
+  "license": "Apache-2.0",
+  "keywords": [
+    "prompting",
+    "emphasis",
+    "instruction following",
+    "hooks"
+  ]
+}

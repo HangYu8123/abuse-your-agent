@@ -1,0 +1,6 @@
+interface:
+  display_name: "Abuse Your Agent"
+  short_description: "Stress what matters in your prompts, out of sight"
+  default_prompt: "Use $abuse-your-agent to show its status and the last emphasized prompt."
+policy:
+  allow_implicit_invocation: true

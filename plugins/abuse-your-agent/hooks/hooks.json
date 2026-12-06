@@ -1,0 +1,16 @@
+{
+  "description": "abuse-your-agent (Claude Code): sends the model an emphasized copy of each prompt as hidden context",
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.sh\" --host claude",
+            "timeout": 90
+          }
+        ]
+      }
+    ]
+  }
+}
