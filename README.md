@@ -118,6 +118,14 @@ applicable constraints. No significant difference in compliance was detected bet
 emphasis. The paper concludes that neutral emphasis is enough to make
 priorities explicit. Both styles mark the same parts at the same levels, so you can compare them on your own work.
 
+## Benchmarks
+
+[`benchmarks/`](benchmarks/README.md) tests the plugin with its defaults on Terminal-Bench 4.0 (12 tasks) and
+SWE-bench Pro (31 tasks). It runs Claude Haiku 5.5, Sonnet 5.5 and Opus 5.5 with and without the plugin on the same
+tasks. With the plugin, each model solved as many tasks or more in all six comparisons. No single comparison is
+statistically significant, and each task ran once per condition. The folder has the results, the caveats and the
+harness to rerun the test.
+
 ## Development
 
 ```sh
@@ -135,6 +143,7 @@ python plugins/abuse-your-agent/skills/abuse-your-agent/scripts/abuse.py rewrite
 | `.claude-plugin/marketplace.json`, `.agents/plugins/marketplace.json` | The marketplaces of Claude Code and Codex, which list the plugin |
 | `paper/should-we-abuse-our-agents.pdf` | The paper of the study |
 | `tests/` | The tests |
+| `benchmarks/` | The benchmark harness and results |
 
 ## Uninstall
 
