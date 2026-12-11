@@ -2,11 +2,13 @@
 
 Writes results.png (for the README) and results.pdf (for the paper). Each model's pair of bars is scored on the same
 tasks: those with a valid result in both conditions. Error bars are 95% Wilson intervals. The text above each pair
-gives the change in tasks solved, and the paper reports an exact McNemar test for each pair.
+gives the change in the share of tasks solved, in percentage points, and the paper reports an exact McNemar test for
+each pair.
 
 The figure follows the house style of the HiTL-autoresearch result figures: as wide as the paper's text (7.01 in,
-acmart sigconf) so that it goes into a figure* unscaled, 16:4 for one row of panels, 8 pt text, a bold row title with
-the legend beside it, one panel per benchmark, the method in blue and the baseline in grey.
+acmart sigconf) so that it goes into a figure* unscaled, 8 pt text, a bold row title with the legend beside it, one
+panel per benchmark, the method in blue and the baseline in grey. It is taller than the house 16:4 row (16:6), so
+that the differences between the bars are easier to see.
 
     python harness/plot.py                     # results.png and results.pdf
     python harness/plot.py --tex numbers.tex   # also the numbers as LaTeX macros, \\benchnum{key}
@@ -27,12 +29,12 @@ B = Path(__file__).resolve().parent.parent
 BENCHES = [("tb4", "Terminal-Bench 4.0"), ("swepro", "SWE-bench Pro")]
 MODELS = [("haiku", "Haiku 5.5"), ("sonnet", "Sonnet 5.5"), ("opus", "Opus 5.5")]
 # (condition, label in the legend, (face colour, hatch, edge colour)): the house colours of a baseline and the method
-CONDS = [("base", "Without plugin", ("#6f6f6f", "", "#333333")),
-         ("skill", "With plugin", ("#56a0d8", "", "#1d3c5a"))]
+CONDS = [("skill", "With plugin", ("#56a0d8", "", "#1d3c5a")),
+         ("base", "Without plugin", ("#6f6f6f", "", "#333333"))]
 
 # The house style (hitl_results.FIGURE_RC and INK in HiTL-autoresearch)
 TEXT_WIDTH = 7.01                          # \textwidth of acmart sigconf, in inches
-ROW_ASPECT = 4.0                           # 16:4 for one row of panels
+ROW_ASPECT = 16 / 6                        # 16:6 for one row of panels, taller than the house 16:4
 FIGURE_RC = {
     "font.size": 8, "axes.titlesize": 8.5, "hatch.linewidth": 0.6, "font.family": "DejaVu Sans",
     "axes.spines.top": False, "axes.spines.right": False, "axes.axisbelow": True,
@@ -93,10 +95,8 @@ def plot(p):
     fig.subplots_adjust(left=left, right=right, top=1 - HEADER / height, bottom=FOOTER / height, wspace=0.06)
     w = 0.36
     for ax, (bench, title) in zip(axes, BENCHES):
-        n_tasks = 0
         for i, (model, _) in enumerate(MODELS):
             v = p[(bench, model)]
-            n_tasks = max(n_tasks, v["n"])
             tops = []
             for j, (cond, _, (face, hatch, edge)) in enumerate(CONDS):
                 k, n = v[cond], v["n"]
@@ -108,16 +108,16 @@ def plot(p):
                 ax.errorbar(x, score, yerr=[[score - 100 * lo], [100 * hi - score]], color=INK["error"],
                             capsize=2.5, lw=0.8, zorder=3)
                 tops.append(100 * hi)
-            gain = v["skill"] - v["base"]
-            ax.text(i, max(tops) + 3, "%+d task%s" % (gain, "" if abs(gain) == 1 else "s"), ha="center",
-                    va="bottom", fontsize=7, color=INK["note"], fontweight="bold" if gain > 0 else "normal")
+            gain = 100 * (v["skill"] - v["base"]) / v["n"]       # percentage points
+            ax.text(i, max(tops) + 2.5, "%+.0f%%" % gain, ha="center", va="bottom", fontsize=7.5,
+                    color=INK["note"], fontweight="bold" if gain > 0 else "normal")
         ax.set_xlim(-0.6, len(MODELS) - 0.4)
         ax.set_xticks(range(len(MODELS)))
         ax.set_xticklabels([name for _, name in MODELS])
         ax.tick_params(axis="x", length=0, pad=3)
-        ax.set_ylim(0, 112)
+        ax.set_ylim(0, 108)
         ax.set_yticks([0, 25, 50, 75, 100])
-        ax.set_title("%s (%d tasks)" % (title, n_tasks), pad=3)
+        ax.set_title(title, pad=3)
     axes[0].set_ylabel("Tasks solved (%)")
     handles = [Patch(facecolor=face, hatch=hatch, edgecolor=edge, label=label) for _, label, (face, hatch, edge) in CONDS]
     y = axes[0].get_position().y1 + TITLE_ABOVE / height
