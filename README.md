@@ -14,6 +14,10 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-111111?style=flat-square" alt="License: Apache 2.0"></a>
 </p>
 
+
+![Tasks solved by Claude Code with and without the plugin](benchmarks/results.png)
+
+
 <p align="center">
   Coding agents are great and work really well ... for the most of time.<br>
   Sometimes they make mistakes or the miss the point of the task, this skill is here to help! Telling your agents that this is an important task and they should get it right. 
@@ -25,8 +29,6 @@
   <sub>Claude Code with Haiku, Sonnet, and Opus 5.5 on 12 Terminal-Bench 4.0 and 31 SWE-bench Pro tasks, one run per
   task. In this small pilot, no single comparison is significant on its own. <a href="benchmarks/README.md">Details</a></sub>
 </p>
-
-![Tasks solved by Claude Code with and without the plugin](benchmarks/results.png)
 
 ## What it does
 
