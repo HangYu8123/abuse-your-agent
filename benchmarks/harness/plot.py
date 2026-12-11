@@ -1,98 +1,184 @@
-"""Bar plot of pass rate per benchmark and model, without vs with the abuse-your-agent skill.
+"""The benchmark figure and its numbers, drawn from results.csv.
 
-Both conditions are our own runs (Claude Code 2.1.340, high effort, Harbor) on the seed-0 task subset. Each model's
-pair of bars is scored on the same tasks: those with a valid result in both conditions. Error bars are 95% Wilson
-intervals; the line under each pair gives the exact McNemar p-value on the discordant tasks.
+Writes results.png (for the README) and results.pdf (for the paper). Each model's pair of bars is scored on the same
+tasks: those with a valid result in both conditions. Error bars are 95% Wilson intervals. The text above each pair
+gives the change in tasks solved, and the paper reports an exact McNemar test for each pair.
+
+The figure follows the house style of the HiTL-autoresearch result figures: as wide as the paper's text (7.01 in,
+acmart sigconf) so that it goes into a figure* unscaled, 16:4 for one row of panels, 8 pt text, a bold row title with
+the legend beside it, one panel per benchmark, the method in blue and the baseline in grey.
+
+    python harness/plot.py                     # results.png and results.pdf
+    python harness/plot.py --tex numbers.tex   # also the numbers as LaTeX macros, \\benchnum{key}
 """
-import sys
+import argparse
+import csv
 from collections import defaultdict
-from math import comb
+from math import comb, sqrt
 from pathlib import Path
 
 import matplotlib
 
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt
-
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from summarize import load, wilson
+import matplotlib.pyplot as plt  # noqa: E402
+from matplotlib.patches import Patch  # noqa: E402
 
 B = Path(__file__).resolve().parent.parent
-TITLES = {"tb4": "Terminal-Bench 4.0", "swepro": "SWE-bench Pro"}
+BENCHES = [("tb4", "Terminal-Bench 4.0"), ("swepro", "SWE-bench Pro")]
 MODELS = [("haiku", "Haiku 5.5"), ("sonnet", "Sonnet 5.5"), ("opus", "Opus 5.5")]
-CONDS = [("base", "Without skill", "#2a78d6"), ("skill", "With skill", "#eb6834")]
-SURFACE, INK, INK2, GRID = "#fcfcfb", "#0b0b0b", "#52514e", "#e4e3df"
+# (condition, label in the legend, (face colour, hatch, edge colour)): the house colours of a baseline and the method
+CONDS = [("base", "Without plugin", ("#6f6f6f", "", "#333333")),
+         ("skill", "With plugin", ("#56a0d8", "", "#1d3c5a"))]
+
+# The house style (hitl_results.FIGURE_RC and INK in HiTL-autoresearch)
+TEXT_WIDTH = 7.01                          # \textwidth of acmart sigconf, in inches
+ROW_ASPECT = 4.0                           # 16:4 for one row of panels
+FIGURE_RC = {
+    "font.size": 8, "axes.titlesize": 8.5, "hatch.linewidth": 0.6, "font.family": "DejaVu Sans",
+    "axes.spines.top": False, "axes.spines.right": False, "axes.axisbelow": True,
+    "axes.grid": True, "axes.grid.axis": "y", "grid.color": "#e6e6e6", "grid.linewidth": 0.6,
+}
+INK = {"error": "#222222", "note": "#444444"}
+# Margins in inches at print size: tick and y labels at the left, the row's title, legend and panel titles above,
+# and the model names below
+LEFT, RIGHT, HEADER, FOOTER = 0.50, 0.04, 0.44, 0.20
+TITLE_ABOVE = 0.29                         # from the top of the axes to the row's title and legend line
+
+
+def wilson(k, n, z=1.96):
+    if n == 0:
+        return (0.0, 0.0)
+    p = k / n
+    d = 1 + z * z / n
+    c = (p + z * z / (2 * n)) / d
+    h = z * sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d
+    return (max(0.0, c - h), min(1.0, c + h))
 
 
 def mcnemar_exact(b, c):
-    """Two-sided exact McNemar p-value for b and c discordant pairs."""
+    """Two-sided exact McNemar (sign) test p-value for b and c discordant pairs."""
     n = b + c
     if n == 0:
         return 1.0
-    k = min(b, c)
-    return min(1.0, 2 * sum(comb(n, i) for i in range(k + 1)) / 2 ** n)
+    return min(1.0, 2 * sum(comb(n, i) for i in range(min(b, c) + 1)) / 2 ** n)
 
 
-def paired():
-    """{(bench, model): {"n", "base", "skill", "only_base", "only_skill"}} over tasks run in both conditions."""
+def load():
+    with open(B / "results.csv", newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def paired(rows):
+    """{(bench, model): {"n", "base", "skill", "only_base", "only_skill"}} over the tasks scored in both conditions.
+
+    A trial stopped by infrastructure (error) or by the task's own slow tests (verifier_timeout) is not scored."""
     res = defaultdict(dict)
-    for r in load():
+    for r in rows:
         if r["status"] not in ("error", "verifier_timeout"):
-            res[(r["bench"], r["model"])].setdefault(r["task"], {})[r["cond"]] = (r["reward"] or 0) >= 1
+            res[(r["bench"], r["model"])].setdefault(r["task"], {})[r["cond"]] = float(r["reward"] or 0) >= 1
     out = {}
     for key, tasks in res.items():
         both = [t for t in tasks.values() if "base" in t and "skill" in t]
-        if both:
-            out[key] = dict(n=len(both), base=sum(t["base"] for t in both), skill=sum(t["skill"] for t in both),
-                            only_base=sum(t["base"] and not t["skill"] for t in both),
-                            only_skill=sum(t["skill"] and not t["base"] for t in both))
+        out[key] = dict(n=len(both), base=sum(t["base"] for t in both), skill=sum(t["skill"] for t in both),
+                        only_base=sum(t["base"] and not t["skill"] for t in both),
+                        only_skill=sum(t["skill"] and not t["base"] for t in both))
     return out
 
 
-def main():
-    p = paired()
-    plt.rcParams.update({"font.size": 10, "axes.edgecolor": INK2, "axes.labelcolor": INK2, "xtick.color": INK2,
-                         "ytick.color": INK2, "text.color": INK})
-    fig, axes = plt.subplots(1, 2, figsize=(10, 4.4), sharey=True, facecolor=SURFACE)
+def plot(p):
+    plt.rcParams.update(FIGURE_RC)
+    width, height = TEXT_WIDTH, TEXT_WIDTH / ROW_ASPECT
+    fig, axes = plt.subplots(1, len(BENCHES), figsize=(width, height), sharey=True)
+    left, right = LEFT / width, 1 - RIGHT / width
+    fig.subplots_adjust(left=left, right=right, top=1 - HEADER / height, bottom=FOOTER / height, wspace=0.06)
     w = 0.36
-    for ax, bench in zip(axes, ["tb4", "swepro"]):
-        ax.set_facecolor(SURFACE)
-        labels = []
-        for i, (model, name) in enumerate(MODELS):
-            v = p.get((bench, model))
-            if not v:
-                labels.append(name)
-                continue
-            for j, (cond, _, color) in enumerate(CONDS):
+    for ax, (bench, title) in zip(axes, BENCHES):
+        n_tasks = 0
+        for i, (model, _) in enumerate(MODELS):
+            v = p[(bench, model)]
+            n_tasks = max(n_tasks, v["n"])
+            tops = []
+            for j, (cond, _, (face, hatch, edge)) in enumerate(CONDS):
                 k, n = v[cond], v["n"]
                 score, (lo, hi) = 100 * k / n, wilson(k, n)
-                x = i + (j - 0.5) * (w + 0.02)
-                ax.bar(x, score, w, color=color, linewidth=0, zorder=2)
-                ax.errorbar(x, score, yerr=[[score - 100 * lo], [100 * hi - score]], fmt="none", ecolor=INK2,
-                            elinewidth=1, capsize=3, zorder=3)
-                ax.text(x, 100 * hi + 1.5, "%.0f\n%d/%d" % (score, k, n), ha="center", va="bottom", fontsize=8,
-                        color=INK2)
-            labels.append("%s\np = %.2f" % (name, mcnemar_exact(v["only_base"], v["only_skill"])))
-        ax.set_xticks(range(len(MODELS)), labels, color=INK)
-        ax.set_title(TITLES[bench], color=INK, fontsize=11, loc="left")
-        ax.set_ylim(0, 115)
-        ax.set_yticks(range(0, 101, 20))
-        ax.yaxis.grid(True, color=GRID, linewidth=0.8, zorder=0)
-        for side in ("top", "right", "left"):
-            ax.spines[side].set_visible(False)
-        ax.tick_params(axis="y", length=0)
+                x = i + (j - 0.5) * (w + 0.03)
+                ax.bar(x, score, w, color=face, hatch=hatch, edgecolor=edge, linewidth=0.7, zorder=2)
+                if k == 0:                         # a bar of height zero, so that it does not read as missing
+                    ax.text(x + 0.05, 1.5, "0", ha="left", va="bottom", fontsize=6.5, color=INK["note"])
+                ax.errorbar(x, score, yerr=[[score - 100 * lo], [100 * hi - score]], color=INK["error"],
+                            capsize=2.5, lw=0.8, zorder=3)
+                tops.append(100 * hi)
+            gain = v["skill"] - v["base"]
+            ax.text(i, max(tops) + 3, "%+d task%s" % (gain, "" if abs(gain) == 1 else "s"), ha="center",
+                    va="bottom", fontsize=7, color=INK["note"], fontweight="bold" if gain > 0 else "normal")
+        ax.set_xlim(-0.6, len(MODELS) - 0.4)
+        ax.set_xticks(range(len(MODELS)))
+        ax.set_xticklabels([name for _, name in MODELS])
+        ax.tick_params(axis="x", length=0, pad=3)
+        ax.set_ylim(0, 112)
+        ax.set_yticks([0, 25, 50, 75, 100])
+        ax.set_title("%s (%d tasks)" % (title, n_tasks), pad=3)
     axes[0].set_ylabel("Tasks solved (%)")
-    handles = [plt.Rectangle((0, 0), 1, 1, color=c) for _, _, c in CONDS]
-    fig.legend(handles, [l for _, l, _ in CONDS], loc="upper center", ncol=2, frameon=False, bbox_to_anchor=(0.5, 1.0))
-    b, c = sum(v["only_base"] for v in p.values()), sum(v["only_skill"] for v in p.values())
-    fig.text(0.01, 0.005, "Claude Code 2.1.340, high effort, Harbor; random task subset, one run per task, same tasks in "
-                          "both conditions. 95%% Wilson CI; p: exact McNemar test.\nAll six pooled: tasks solved only "
-                          "with the skill %d, only without it %d (p = %.3f)." % (c, b, mcnemar_exact(b, c)),
-             fontsize=7.5, color=INK2)
-    fig.tight_layout(rect=(0, 0.06, 1, 0.93))
-    out = B / "results.png"
-    fig.savefig(out, dpi=160, facecolor=SURFACE)
-    print(out)
+    handles = [Patch(facecolor=face, hatch=hatch, edgecolor=edge, label=label) for _, label, (face, hatch, edge) in CONDS]
+    y = axes[0].get_position().y1 + TITLE_ABOVE / height
+    fig.text(left, y, "Claude Code with and without the abuse-your-agent plugin", fontweight="bold", fontsize=8.5,
+             va="center")
+    fig.legend(handles=handles, loc="center right", bbox_to_anchor=(right, y), ncol=len(CONDS), frameon=False,
+               fontsize=7, handlelength=1.8, handleheight=0.9, columnspacing=0.9, handletextpad=0.4, borderaxespad=0,
+               borderpad=0)
+    for ext in ("png", "pdf"):
+        # no bbox_inches="tight", which would change the size; in the paper: \includegraphics with no width
+        fig.savefig(B / ("results." + ext), dpi=300)
+        print(B / ("results." + ext))
+
+
+def numbers(p, rows):
+    """The numbers the paper quotes, by key."""
+    out = {}
+    for bench, _ in BENCHES:
+        for model, _ in MODELS:
+            v = p[(bench, model)]
+            for key in ("n", "base", "skill", "only_base", "only_skill"):
+                out["%s.%s.%s" % (bench, model, key)] = str(v[key])
+            out["%s.%s.p" % (bench, model)] = "%.2f" % mcnemar_exact(v["only_base"], v["only_skill"])
+        b = sum(p[(bench, m)]["only_base"] for m, _ in MODELS)
+        c = sum(p[(bench, m)]["only_skill"] for m, _ in MODELS)
+        out.update({"%s.n" % bench: str(p[(bench, MODELS[0][0])]["n"]), "%s.only_base" % bench: str(b),
+                    "%s.only_skill" % bench: str(c), "%s.p" % bench: "%.2f" % mcnemar_exact(b, c)})
+    values = list(p.values())
+    b, c = sum(v["only_base"] for v in values), sum(v["only_skill"] for v in values)
+    base, skill, pairs = (sum(v[k] for v in values) for k in ("base", "skill", "n"))
+    out.update({"pooled.only_base": str(b), "pooled.only_skill": str(c), "pooled.p": "%.3f" % mcnemar_exact(b, c),
+                "pooled.base": str(base), "pooled.skill": str(skill), "pooled.pairs": str(pairs),
+                "pooled.base.pct": "%.0f" % (100 * base / pairs), "pooled.skill.pct": "%.0f" % (100 * skill / pairs),
+                "min_p": "%.2f" % min(mcnemar_exact(v["only_base"], v["only_skill"]) for v in values),
+                "trials": str(len(rows)), "cost": "%.2f" % sum(float(r["cost_usd"] or 0) for r in rows)})
+    return out
+
+
+def write_tex(path, nums):
+    lines = ["% Written by benchmarks/harness/plot.py from benchmarks/results.csv. Do not edit.",
+             "% In the paper: \\benchnum{key}.", "\\makeatletter",
+             "\\providecommand{\\benchnum}[1]{\\@ifundefined{benchnum@#1}{\\textbf{??\\detokenize{#1}}}"
+             "{\\@nameuse{benchnum@#1}}}"]
+    lines += ["\\@namedef{benchnum@%s}{%s}" % (k, v) for k, v in sorted(nums.items())]
+    lines.append("\\makeatother")
+    Path(path).write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print(path)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--tex", help="also write the numbers as LaTeX macros to this file")
+    args = ap.parse_args()
+    rows = load()
+    p = paired(rows)
+    plot(p)
+    nums = numbers(p, rows)
+    if args.tex:
+        write_tex(args.tex, nums)
+    print("pooled: only with the plugin %s, only without %s, p = %s" % (
+        nums["pooled.only_skill"], nums["pooled.only_base"], nums["pooled.p"]))
 
 
 if __name__ == "__main__":

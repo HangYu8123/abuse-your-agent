@@ -101,7 +101,7 @@ PYTHONPATH=harness .venv/bin/python harness/precompute_hooks.py 32
 harness/fill.sh 3 200 swepro 0 32
 
 .venv/bin/python harness/summarize.py   # writes results.csv and prints scores and cost
-.venv/bin/python harness/plot.py        # writes results.png
+.venv/bin/python harness/plot.py        # writes results.png and results.pdf from results.csv
 ```
 
 `tasks.json` is committed. `harness/select_tasks.py` writes it again from the downloaded datasets.
@@ -110,7 +110,7 @@ harness/fill.sh 3 200 swepro 0 32
 
 | Path | What it holds |
 | --- | --- |
-| `results.png` | The plot above |
+| `results.png`, `results.pdf` | The plot above, drawn from `results.csv` by `harness/plot.py`; the PDF is the paper's Figure 2 |
 | `results.csv` | One row per trial: reward, status, cost and token counts. `trial` names the Harbor trial folder under `jobs/`, which is not committed (2.8 GB of logs). |
 | `run.sh` | Runs one Harbor job for a benchmark, condition, model and task range |
 | `tasks.json` | The seed-0 task subsets |
