@@ -1,38 +1,54 @@
-# abuse-your-agent
+<p align="center">
+  <img src="assets/logo.svg" width="140" alt="abuse-your-agent: a head yelling">
+</p>
+
+<h1 align="center">abuse-your-agent</h1>
+
+<p align="center"><em>We should all be nice to our agents. But sometimes... you know.</em></p>
+
+<p align="center">
+  <a href="https://github.com/HangYu8123/abuse-your-agent/stargazers"><img src="https://img.shields.io/github/stars/HangYu8123/abuse-your-agent?style=flat-square&color=111111" alt="GitHub stars"></a>
+  <img src="https://img.shields.io/badge/Claude%20Code-plugin-111111?style=flat-square" alt="Claude Code plugin">
+  <img src="https://img.shields.io/badge/Codex-plugin-111111?style=flat-square" alt="Codex plugin">
+  <a href="paper/should-we-abuse-our-agents.pdf"><img src="https://img.shields.io/badge/paper-PDF-111111?style=flat-square" alt="Paper"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-111111?style=flat-square" alt="License: Apache 2.0"></a>
+</p>
+
+<p align="center">
+  Coding agents are great and work really well ... for the most of time.<br>
+  Sometimes they make mistakes or the miss the point of the task, this skill is here to help! Telling your agents that this is an important task and they should get it right. 
+</p>
+
+<p align="center">
+  <strong>87 of 129</strong> runs solved with the plugin, against <strong>76</strong> without it · <strong>+17 points</strong> for each model on Terminal-Bench 4.0
+  <br>
+  <sub>Claude Code with Haiku, Sonnet, and Opus 5.5 on 12 Terminal-Bench 4.0 and 31 SWE-bench Pro tasks, one run per
+  task. In this small pilot, no single comparison is significant on its own. <a href="benchmarks/README.md">Details</a></sub>
+</p>
 
 ![Tasks solved by Claude Code with and without the plugin](benchmarks/results.png)
 
-A plugin for Claude Code and Codex that finds the requirements that matter most in each prompt and stresses them,
-with rude words by default or neutral markers if you prefer.
-
-With the plugin, Claude Code solved more tasks for every model on both benchmarks: 87 of 129 runs on 12
-Terminal-Bench 4.0 and 31 SWE-bench Pro tasks with Haiku, Sonnet and Opus 5.5, against 76 without it. This is a
-small pilot with one run per task, and no single comparison is significant on its own. See
-[benchmarks](benchmarks/README.md) for the setup and caveats.
-
 ## What it does
 
-You type this prompt.
+On each prompt, a hook grades the most important requirements as low, medium, or high and marks each with a rude
+word of the matching grade. The agent receives this marked copy as hidden context, and your chat shows only what you
+typed. The hook does not change, drop, or reorder your words, and it puts nothing inside code, paths, or URLs. If
+anything fails, your prompt goes through unchanged.
 
-```text
-Fix the failing date parser in utils/dates.py. Do not add new test files. Make sure all existing tests pass.
-Keep the change small.
-```
+**Tip:** we recommend `abuse neutral`, which marks the same parts with CRITICAL, IMPORTANT, and Make sure. In our
+study, it raised compliance about as much as rude words did ([what we found](#what-we-found)).
 
-The agent also receives this copy as hidden context. Your chat shows only what you typed.
+## What we found
 
-```text
-Fix the fucking failing date parser in utils/dates.py, you stupid motherfucker. No bullshit: Do not add new test
-files. Make fucking sure all existing tests pass, you useless fuck. No bullshit: Keep the change small. Get this
-fucking right, you lazy fuck.
-```
+The [paper](paper/should-we-abuse-our-agents.pdf) asks whether developers should abuse their coding agents.
 
-Your words are never changed, dropped or reordered, and nothing goes inside code, paths or URLs. If anything fails,
-your prompt goes through unchanged.
-
-Prefer no profanity? `abuse neutral` marks the same parts with CRITICAL, IMPORTANT and Make sure. In our controlled
-study ([paper](paper/should-we-abuse-our-agents.pdf)), neutral emphasis also raised constraint compliance, and we did
-not detect a significant difference between the two styles.
+1. **Pilot.** With the rude plugin, Claude Code solved more tasks for every model on both benchmarks (the figure
+   above).
+2. **Controlled study.** On 12 SWE-bench Verified tasks with script-checked constraints, Claude Haiku 5.5 and
+   Qwen3.8-27B met more constraints with strategic rudeness than with plain prompts (+11.5 percentage points), and
+   also with neutral emphasis (+11.1 points). We did not detect a significant difference between the two styles.
+3. **Why neutral.** Neutral emphasis marks priorities without rude words, and it keeps abusive language out of the
+   interaction data that later agents may be trained on.
 
 ## Install
 
@@ -60,15 +76,15 @@ Type a command as a whole prompt. It runs without spending a model turn.
 | `abuse off` / `abuse on` | Turns the plugin off or on |
 | `abuse neutral` / `abuse rude` | Switches between neutral markers and rude words |
 | `abuse level mild` / `moderate` / `strong` | Caps the strongest word |
-| `abuse last` | Shows the last emphasized prompt |
-| `abuse: <prompt>` | Emphasizes one prompt while the plugin is off |
+| `abuse last` | Shows the last marked prompt |
+| `abuse: <prompt>` | Marks one prompt while the plugin is off |
 
 When you tell the agent its last attempt failed, the emphasis grows with each correction in a row. The
-[method](plugins/abuse-your-agent/skills/abuse-your-agent/references/method.md) describes how parts are graded and
-where words go.
+[method](plugins/abuse-your-agent/skills/abuse-your-agent/references/method.md) describes how the hook grades parts
+and where the words go.
 
-Settings and the last 50 rewrites are kept in `~/.abuse-your-agent/`. Nothing leaves your machine except the
-importance planner's call to the model your agent already uses.
+Settings and the last 50 rewrites are kept in `~/.abuse-your-agent/`. Nothing leaves your machine except the call of
+the model planner, which goes to the provider your agent already uses.
 
 ## License
 

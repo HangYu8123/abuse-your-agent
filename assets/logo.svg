@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="abuse-your-agent: a head yelling">
+  <defs><clipPath id="tile"><rect width="128" height="128" rx="28"/></clipPath></defs>
+  <rect width="128" height="128" rx="28" fill="#B3261E"/>
+  <path clip-path="url(#tile)" fill="#FFFFFF" d="M12 128 C13 112 23 104 30 100 C19 90 13 75 15 59 C17 34 36 17 59 17 C78 17 90 28 93 43 L101 58 C102 61 100 63 96 63 L94 63 L95 66 L83 73 L96 80 C96 86 93 90 87 92 C82 93 77 93 73 93 L73 104 C84 108 94 115 99 128 Z"/>
+  <g fill="none" stroke="#FFD23F" stroke-width="6" stroke-linecap="round">
+    <path d="M103 62 L115 53"/>
+    <path d="M105 73 L120 73"/>
+    <path d="M103 84 L115 93"/>
+  </g>
+</svg>
