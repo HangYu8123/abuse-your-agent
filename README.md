@@ -24,10 +24,11 @@
 </p>
 
 <p align="center">
-  <strong>87 of 129</strong> runs solved with the plugin, against <strong>76</strong> without it · <strong>+17 points</strong> for each model on Terminal-Bench 4.0
+  <strong>134 of 197</strong> runs solved with the plugin, against <strong>125</strong> without it · <strong>+6 to +20 points</strong> per model on Terminal-Bench 4.0
   <br>
-  <sub>Claude Code with Haiku, Sonnet, and Opus 5.5 on 12 Terminal-Bench 4.0 and 31 SWE-bench Pro tasks, one run per
-  task. In this small pilot, no single comparison is significant on its own. <a href="benchmarks/README.md">Details</a></sub>
+  <sub>Claude Code with Haiku, Sonnet, and Opus 5.5 on 16 to 20 Terminal-Bench 4.0 and 47 SWE-bench Pro tasks, one
+  run per task. No comparison is significant, and the lead of the first round did not hold on new tasks.
+  <a href="benchmarks/README.md">Details</a></sub>
 </p>
 
 ## What it does
@@ -44,8 +45,9 @@ study, it raised compliance about as much as rude words did ([what we found](#wh
 
 The [paper](paper/should-we-abuse-our-agents.pdf) asks whether developers should abuse their coding agents.
 
-1. **Pilot.** With the rude plugin, Claude Code solved more tasks for every model on both benchmarks (the figure
-   above).
+1. **Pilot.** With the rude plugin, Claude Code solved as many tasks or more for every model on both benchmarks (the
+   figure above), but no difference is significant. A first round of tasks favoured the plugin (14 tasks gained,
+   3 lost), and a second round of new tasks did not (5 gained, 7 lost).
 2. **Controlled study.** On 12 SWE-bench Verified tasks with script-checked constraints, Claude Haiku 5.5 and
    Qwen3.8-27B met more constraints with strategic rudeness than with plain prompts (+11.5 percentage points), and
    also with neutral emphasis (+11.1 points). We did not detect a significant difference between the two styles.

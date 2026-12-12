@@ -15,6 +15,7 @@ that the differences between the bars are easier to see.
 """
 import argparse
 import csv
+import json
 from collections import defaultdict
 from math import comb, sqrt
 from pathlib import Path
@@ -153,7 +154,23 @@ def numbers(p, rows):
                 "pooled.base.pct": "%.0f" % (100 * base / pairs), "pooled.skill.pct": "%.0f" % (100 * skill / pairs),
                 "min_p": "%.2f" % min(mcnemar_exact(v["only_base"], v["only_skill"]) for v in values),
                 "trials": str(len(rows)), "cost": "%.2f" % sum(float(r["cost_usd"] or 0) for r in rows)})
+    for name, ranges in ROUNDS.items():
+        values = list(paired(round_rows(rows, ranges)).values())
+        b, c = sum(v["only_base"] for v in values), sum(v["only_skill"] for v in values)
+        out.update({"%s.only_base" % name: str(b), "%s.only_skill" % name: str(c),
+                    "%s.p" % name: "%.3f" % mcnemar_exact(b, c), "%s.pairs" % name: str(sum(v["n"] for v in values))})
     return out
+
+
+# The two rounds of tasks, as index ranges into tasks.json: the first run, and the tasks added later to check it,
+# whose pooled test was fixed before they ran. Opus ran Terminal-Bench 12-16 only in round 2, for budget.
+ROUNDS = {"round1": {"tb4": (0, 12), "swepro": (0, 32)}, "round2": {"tb4": (12, 20), "swepro": (32, 48)}}
+
+
+def round_rows(rows, ranges):
+    tasks = json.loads((B / "tasks.json").read_text())
+    keep = {(bench, t) for bench, (first, last) in ranges.items() for t in tasks[bench][first:last]}
+    return [r for r in rows if (r["bench"], r["task"].split("/")[-1]) in keep]
 
 
 def write_tex(path, nums):
@@ -177,8 +194,9 @@ def main():
     nums = numbers(p, rows)
     if args.tex:
         write_tex(args.tex, nums)
-    print("pooled: only with the plugin %s, only without %s, p = %s" % (
-        nums["pooled.only_skill"], nums["pooled.only_base"], nums["pooled.p"]))
+    for key in ("pooled", "round1", "round2"):
+        print("%s: only with the plugin %s, only without %s, p = %s" % (
+            key, nums[key + ".only_skill"], nums[key + ".only_base"], nums[key + ".p"]))
 
 
 if __name__ == "__main__":
